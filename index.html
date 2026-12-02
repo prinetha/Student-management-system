@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand-mark">S</div>
+        <div>
+            <h1>Student<span>Hub</span></h1>
+            <p>Student Management System</p>
+        </div>
+        <div class="top-note">ADMIN DASHBOARD</div>
+    </header>
+
+    <main class="container">
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">OVERVIEW</p>
+                <h2>Manage your students</h2>
+                <p class="subheading">Add, view, update and organise student records in one place.</p>
+            </div>
+            <div class="welcome-icon">🎓</div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <section class="stats">
+            <article class="stat-card">
+                <div class="stat-icon purple">👥</div>
+                <div><p>Total students</p><strong>{{ total }}</strong></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon blue">📚</div>
+                <div><p>Courses represented</p><strong>{{ courses }}</strong></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <div><p>System status</p><strong class="active-status">Active</strong></div>
+            </article>
+        </section>
+
+        <section class="content-grid">
+            <section class="panel form-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">NEW RECORD</p>
+                        <h3>Add a student</h3>
+                    </div>
+                    <span class="heading-icon">＋</span>
+                </div>
+                <form action="{{ url_for('add_student') }}" method="POST">
+                    <label>Student name <span>*</span></label>
+                    <input name="name" type="text" placeholder="Enter full name" required>
+
+                    <label>Roll number <span>*</span></label>
+                    <input name="roll_number" type="text" placeholder="e.g. CSE001" required>
+
+                    <label>Email address</label>
+                    <input name="email" type="email" placeholder="student@example.com">
+
+                    <label>Course <span>*</span></label>
+                    <input name="course" type="text" placeholder="e.g. Computer Science" required>
+
+                    <label>Academic year <span>*</span></label>
+                    <select name="year" required>
+                        <option value="">Select year</option>
+                        <option>First Year</option>
+                        <option>Second Year</option>
+                        <option>Third Year</option>
+                        <option>Fourth Year</option>
+                    </select>
+
+                    <label>Phone number</label>
+                    <input name="phone" type="tel" placeholder="Enter phone number">
+
+                    <button class="primary-btn" type="submit">Add student <span>→</span></button>
+                </form>
+                <p class="form-hint">Fields marked * are required.</p>
+            </section>
+
+            <section class="panel records-panel">
+                <div class="panel-heading records-heading">
+                    <div>
+                        <p class="eyebrow">DIRECTORY</p>
+                        <h3>Student records</h3>
+                    </div>
+                    <span class="record-count">{{ students|length }} shown</span>
+                </div>
+
+                <form class="search-form" method="GET" action="{{ url_for('index') }}">
+                    <span>⌕</span>
+                    <input type="search" name="search" value="{{ search }}" placeholder="Search by name, roll number or course">
+                    <button type="submit">Search</button>
+                    {% if search %}<a class="clear-link" href="{{ url_for('index') }}">Clear</a>{% endif %}
+                </form>
+
+                {% if students %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STUDENT</th>
+                                <th>ROLL NO.</th>
+                                <th>COURSE / YEAR</th>
+                                <th>CONTACT</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for student in students %}
+                            <tr>
+                                <td>
+                                    <div class="student-name">{{ student.name }}</div>
+                                    <div class="muted">{{ student.email or 'No email added' }}</div>
+                                </td>
+                                <td><span class="roll-pill">{{ student.roll_number }}</span></td>
+                                <td>
+                                    <div>{{ student.course }}</div>
+                                    <div class="muted">{{ student.year }}</div>
+                                </td>
+                                <td>{{ student.phone or '—' }}</td>
+                                <td>
+                                    <details class="edit-details">
+                                        <summary>Edit</summary>
+                                        <form class="edit-form" action="{{ url_for('update_student', student_id=student.id) }}" method="POST">
+                                            <label>Name</label><input name="name" value="{{ student.name }}" required>
+                                            <label>Roll number</label><input name="roll_number" value="{{ student.roll_number }}" required>
+                                            <label>Email</label><input name="email" type="email" value="{{ student.email or '' }}">
+                                            <label>Course</label><input name="course" value="{{ student.course }}" required>
+                                            <label>Year</label>
+                                            <select name="year" required>
+                                                {% for year in ['First Year','Second Year','Third Year','Fourth Year'] %}
+                                                <option {% if student.year == year %}selected{% endif %}>{{ year }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <label>Phone</label><input name="phone" value="{{ student.phone or '' }}">
+                                            <button class="save-btn" type="submit">Save changes</button>
+                                        </form>
+                                    </details>
+                                    <form class="delete-form" action="{{ url_for('delete_student', student_id=student.id) }}" method="POST">
+                                        <button class="delete-btn" type="submit">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div>📂</div>
+                        <h4>No student records found</h4>
+                        <p>{% if search %}Try another search term.{% else %}Add your first student using the form.{% endif %}</p>
+                    </div>
+                {% endif %}
+            </section>
+        </section>
+        <footer>StudentHub <span>•</span> Simple, organised student records</footer>
+    </main>
+</body>
+</html>
